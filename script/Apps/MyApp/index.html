@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loading</title><p id="msg">Loading</p><script>(async function rebuild(name,count){
+  const msg=document.getElementById('msg');
+  try{
+    window.__parts=[];
+    const bytes=[];
+    for(let i=0;i<count;i++){
+      msg.textContent='Loading piece '+(i+1)+' of '+count;
+      await new Promise((ok,no)=>{
+        const s=document.createElement('script');
+        s.src='part'+i+'.js';
+        s.onload=ok;
+        s.onerror=()=>no(new Error('Missing '+s.src));
+        document.head.appendChild(s);
+      });
+      const raw=atob(window.__parts[i]);
+      const u=new Uint8Array(raw.length);
+      for(let j=0;j<raw.length;j++)u[j]=raw.charCodeAt(j);
+      bytes.push(u);
+      window.__parts[i]=null;
+    }
+    delete window.__parts;
+    if(/\.html?$/i.test(name)){
+      const text=await new Blob(bytes).text();
+      document.open();document.write(text);document.close();
+    }else{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob(bytes));
+      a.download=name;
+      a.textContent='Download '+name;
+      msg.replaceChildren(a);
+    }
+  }catch(e){msg.textContent='Could not rebuild: '+e.message}
+})("client (6).html",6)</script>
