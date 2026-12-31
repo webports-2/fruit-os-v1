@@ -2375,22 +2375,33 @@
             window.parent.postMessage({ type: 'TOGGLE_APP_MUTE', appId: appId }, '*');
         }
 
+        var cloakTimers = [];
+
+        function applyCloak(item) {
+            var docs = [document];
+            try { if (window.top !== window && window.top.document) docs.push(window.top.document); } catch (err) {}
+            docs.forEach(function(doc) {
+                doc.title = item.title;
+                // Swap in one fresh icon tag; editing old ones can leave the browser showing the last icon
+                doc.querySelectorAll("link[rel~='icon']").forEach(function(l) { l.remove(); });
+                var link = doc.createElement('link');
+                link.rel = 'icon';
+                link.href = item.icon;
+                doc.head.appendChild(link);
+            });
+        }
+
         function setCloak(cloakKey, elem) {
             var bar = document.getElementById('cloak-bar');
             bar.querySelectorAll('.seg-item').forEach(function(b) { b.classList.remove('active'); });
             if (elem) elem.classList.add('active');
             syncSegThumb(bar, false);
             var item = cloakMap[cloakKey] || cloakMap.none;
-            document.title = item.title;
-            var iconTag = document.querySelector("link[rel*='icon']");
-            if (!iconTag) { iconTag = document.createElement('link'); iconTag.rel = 'shortcut icon'; document.head.appendChild(iconTag); }
-            iconTag.href = item.icon;
-            try {
-                window.top.document.title = item.title;
-                var topIcon = window.top.document.querySelector("link[rel*='icon']");
-                if (topIcon) topIcon.href = item.icon;
-            } catch (err) {}
             sendSys('cloak', cloakKey);
+            applyCloak(item);
+            // Apply again after Fruit OS has handled the message, so an older icon can't win
+            cloakTimers.forEach(clearTimeout);
+            cloakTimers = [150, 600].map(function(ms) { return setTimeout(function() { applyCloak(item); }, ms); });
             showToast('Tab updated');
         }
 
