@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{margin:0;height:100%;background:#111216;color:#eee;font:14px system-ui,sans-serif}body{display:flex;flex-direction:column}form{display:flex;gap:8px;padding:10px;background:#191a20}input{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:10px;background:#ffffff14;color:#fff}button{padding:0 14px;border:0;border-radius:10px;background:#1db954;color:#000;cursor:pointer}iframe{flex:1;border:0;width:100%}p{margin:0;padding:6px 12px;color:#999;font-size:12px}</style><title>Spotify</title>
+<form id="f"><input id="u" placeholder="Paste a Spotify song or playlist link" autocomplete="off"><button>Play</button><button type="button" onclick="window.open('https://open.spotify.com','_blank','noopener')">Open Spotify</button></form>
+<iframe id="v" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<p id="m">Find a song in Spotify, copy its link, and paste it above.</p>
+<script>
+const v=document.getElementById('v'),m=document.getElementById('m');
+function load(t){let x;try{x=new URL(t.trim())}catch(e){return false}
+ if(x.hostname!=='open.spotify.com')return false;
+ const p=x.pathname.match(/\/(track|album|playlist|artist|episode|show)\/([A-Za-z0-9]+)/);if(!p)return false;
+ v.src='https://open.spotify.com/embed/'+p[1]+'/'+p[2];
+ try{localStorage.setItem('fruit_spotify_link',t)}catch(e){}return true}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();if(!load(document.getElementById('u').value))m.textContent='That is not a Spotify song or playlist link.'};
+try{load(localStorage.getItem('fruit_spotify_link')||'')}catch(e){}
+</script>

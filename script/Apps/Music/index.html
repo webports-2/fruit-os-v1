@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Music</title>
+<style>html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px system-ui,sans-serif}iframe{width:100%;height:100%;border:0;display:block}
+#s{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#000;text-align:center;padding:20px}
+#s[hidden]{display:none}a{color:#fff}</style></head><body>
+<iframe id="v" title="Music player" allow="autoplay; encrypted-media; fullscreen; clipboard-write"></iframe>
+<div id="s"><span id="m">Loading music…</span><a href="https://better-music-api.js8202878.workers.dev/" target="_blank" rel="noopener">Open in a new tab</a></div>
+<script>
+const v=document.getElementById('v'),s=document.getElementById('s'),m=document.getElementById('m');
+const t=setTimeout(()=>{m.textContent='Music is taking too long. Check your connection or open it in a new tab.'},10000);
+v.onload=()=>{clearTimeout(t);s.hidden=true};
+v.src='https://better-music-api.js8202878.workers.dev/';
+</script></body></html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit Games</title>
+<style>
+*{box-sizing:border-box}
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+body{margin:0;background:#0b0b0b;color:#fff;font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+.ic{width:20px;height:20px;flex:none}
+header{position:sticky;top:0;z-index:1;display:flex;justify-content:center;padding:16px;background:#0b0b0bd9;backdrop-filter:blur(14px);border-bottom:1px solid #232323;animation:drop .6s var(--ease)}
+#find{display:flex;gap:10px;align-items:center;width:min(440px,100%);padding:11px 18px;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:99px;transition:width .5s var(--ease),border-color .3s,box-shadow .3s}
+#find:focus-within{width:min(600px,100%);border-color:#888;box-shadow:0 0 0 4px #ffffff14}
+#find input{width:100%;min-width:0;border:0;background:none;color:inherit;font:inherit;outline:0}
+main{max-width:1280px;margin:auto;padding:20px}
+#status{margin:0 0 14px;color:#8d8d8d;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+button{border:0;color:inherit;font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.card{display:block;min-width:0;padding:0;background:none;text-align:left;opacity:0;transition:transform .45s var(--ease)}
+.card[hidden]{display:none}
+.card.show{opacity:1;animation:rise .6s var(--ease) backwards}
+.card:hover,.card:focus-visible{transform:translateY(-7px)}
+.card:active{transform:scale(.95);transition-duration:.12s}
+.art{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:10px;background:#181818;transition:box-shadow .35s}
+.art>.ic{width:56px;height:56px}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s,transform .8s var(--ease)}
+.art img.in{opacity:1}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#ffffff38 50%,transparent 60%);transform:translateX(-100%)}
+.card:hover .art{box-shadow:0 0 0 2px #fff,0 16px 34px #000}
+.card:hover img{transform:scale(1.08)}
+.card:hover .art::after{transform:translateX(100%);transition:transform .8s var(--ease)}
+.card>span{display:block;padding:8px 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#bdbdbd;transition:color .3s}
+.card:hover>span{color:#fff}
+#player{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:#000}
+#player[hidden]{display:none}
+#bar{display:flex;gap:8px;align-items:center;padding:8px;background:#111;animation:drop .5s var(--ease)}
+#bar button{display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:99px;background:#1f1f1f;transition:background .25s,transform .3s var(--ease)}
+#bar button:hover{background:#333;transform:translateY(-2px)}
+#bar button:active{transform:scale(.95)}
+#title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#stage{position:relative;flex:1}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;opacity:0;transition:opacity .5s}
+iframe.ready{opacity:1}
+#spin{position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;border:3px solid #333;border-top-color:#fff;animation:spin .9s linear infinite}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes drop{from{opacity:0;transform:translateY(-16px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:600px){#bar button b{display:none}#grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media (prefers-reduced-motion:reduce){*,::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition:none!important}#spin{animation:spin 2s linear infinite!important}}
+#find input::-webkit-search-cancel-button{-webkit-appearance:none}
+#clear{display:flex;flex:none;padding:0;margin:-2px -6px -2px 0;background:none;border-radius:50%;transition:transform .35s var(--ease);animation:pop .3s var(--ease)}
+#clear[hidden]{display:none}
+#clear .ic{width:24px;height:24px}
+#clear:hover{transform:rotate(90deg) scale(1.1)}
+#clear:active{transform:scale(.85)}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-90deg)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="2" y1="22" x2="22" y2="2"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#777777"/></linearGradient></defs><symbol id="i-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#ig)" fill-opacity=".3"/><path fill="none" stroke="url(#ig)" stroke-width="2.4" stroke-linecap="round" d="M8.500 8.500Q12 11.200 15.500 15.500M15.500 8.500Q12.800 12 8.500 15.500"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><g fill="url(#ig)" fill-opacity=".34"><circle cx="10.5" cy="10.5" r="7"/></g><g fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.7 15.700L21 21M7.500 10a3 3 0 0 1 2.500-2.500"/></g></symbol><symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.500 5.500L4 12l6.500 6.500M4.500 12H20"/></g></symbol><symbol id="i-full" viewBox="0 0 24 24"><g fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.500H6.500a3 3 0 0 0-3 3V9M15 3.500h2.500a3 3 0 0 1 3 3V9M20.500 15v2.500a3 3 0 0 1-3 3H15M9 20.500H6.500a3 3 0 0 1-3-3V15"/></g></symbol><symbol id="i-pad" viewBox="0 0 24 24"><g fill="url(#ig)" fill-opacity=".34"><path d="M7.5 6h9c3.7 0 5.5 4.200 5.5 8.800 0 2.200-1.100 3.700-2.800 3.700-2.100 0-2.600-3-5-3H9.8c-2.400 0-2.900 3-5 3C3.100 18.5 2 17 2 14.800 2 10.200 3.800 6 7.500 6z"/></g><g fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 6h9c3.7 0 5.5 4.200 5.5 8.800 0 2.200-1.100 3.700-2.800 3.700-2.100 0-2.600-3-5-3H9.8c-2.400 0-2.900 3-5 3C3.100 18.5 2 17 2 14.800 2 10.200 3.800 6 7.500 6z"/><path d="M7.500 9.300v4M5.500 11.300h4M15 12.500h.1M18 10h.1"/></g></symbol><symbol id="i-tab" viewBox="0 0 24 24"><g fill="none" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.500 4H20v6.500M20 4l-9 9M19 14.500V17a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3h2.500"/></g></symbol></svg>
+<header><label id="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search games" aria-label="Search games"><button id="clear" type="button" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clear"/></svg></button></label></header>
+<main>
+  <p id="status">Loading games…</p>
+  <div id="grid"></div>
+</main>
+<div id="player" hidden>
+  <div id="bar"><button id="back" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg><b>Back</b></button><strong id="title"></strong><button id="tab" aria-label="New tab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tab"/></svg><b>New tab</b></button><button id="full" aria-label="Fullscreen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-full"/></svg><b>Fullscreen</b></button></div>
+  <div id="stage"></div>
+</div>
+<script>
+const JSON_URL = 'https://raw.githubusercontent.com/webports-2/fruti-games-/main/game.json';
+const HTML_URL = 'https://raw.githubusercontent.com/webports-2/html/main';
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/webports-2/html@main/';
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+window.maeExportApis_ = () => {}; // some game files call this on their parent page
+let games = [], run = 0, blobUrl, origin;
+
+// boxes rise in as they scroll into view
+const seen = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => {
+  e.target.style.animationDelay = Math.min(i, 14) * 35 + 'ms';
+  e.target.classList.add('show');
+  seen.unobserve(e.target);
+}));
+
+function card(game) {
+  const b = document.createElement('button');
+  b.className = 'card';
+  b.innerHTML = '<div class="art"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pad"/></svg></div><span></span>';
+  b.lastChild.textContent = b.title = game.name;
+  const img = new Image();
+  img.loading = 'lazy'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+  img.onload = () => img.classList.add('in');
+  img.onerror = () => img.remove();
+  img.src = game.cover;
+  b.firstChild.append(img);
+  b.onclick = () => location.hash = 'game=' + game.id;
+  seen.observe(b);
+  game.el = b;
+  return b;
+}
+
+function filter() {
+  const q = $('search').value.trim().toLowerCase();
+  let n = 0;
+  for (const g of games) {
+    g.el.hidden = !g.name.toLowerCase().includes(q);
+    g.el.classList.remove('show');
+    seen.unobserve(g.el);
+    if (!g.el.hidden) { n++; seen.observe(g.el); }
+  }
+  $('status').textContent = n ? n + (n === 1 ? ' game' : ' games') : 'No games match your search.';
+}
+
+// the player grows out of the box that was clicked, and shrinks back into it
+function zoom(opening) {
+  const r = origin?.getBoundingClientRect();
+  const from = r && r.width
+    ? 'inset(' + r.top + 'px ' + (innerWidth - r.right) + 'px ' + (innerHeight - r.bottom) + 'px ' + r.left + 'px round 10px)'
+    : 'inset(45% 45% 45% 45% round 10px)';
+  const frames = [{ clipPath: from, opacity: .4 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }];
+  return $('player').animate(opening ? frames : frames.reverse(),
+    { duration: calm.matches ? 1 : 450, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+async function play(game) {
+  const me = ++run;
+  const frame = document.createElement('iframe');
+  frame.allow = 'fullscreen; autoplay; gamepad';
+  frame.title = game.name;
+  const spin = document.createElement('div');
+  spin.id = 'spin';
+  $('stage').replaceChildren(spin, frame);
+  $('title').textContent = game.name;
+  origin = game.el;
+  $('player').hidden = false;
+  document.body.style.overflow = 'hidden';
+  zoom(true);
+  const show = url => {
+    frame.onload = () => { spin.remove(); frame.classList.add('ready'); frame.focus(); };
+    frame.src = url;
+  };
+
+  if (!game.url.startsWith('{HTML_URL}')) return show(game.url);
+  try {
+    // raw GitHub serves HTML as plain text, so fetch it and load it as a real page
+    const path = game.url.replace('{HTML_URL}/', '').split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(HTML_URL + '/' + path);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let html = await res.text();
+    if (me !== run) return;
+    if (!/<base\s/i.test(html)) {
+      const tag = '<base href="' + CDN_BASE + '">';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + tag) : tag + html;
+    }
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    blobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    show(blobUrl);
+  } catch (e) {
+    if (me !== run) return;
+    spin.remove();
+    $('title').textContent = game.name + ' failed to load (' + e.message + ')';
+  }
+}
+
+function route() {
+  const m = location.hash.match(/^#game=(-?\d+)$/);
+  const game = m && games.find(g => String(g.id) === m[1]);
+  if (game) return play(game);
+  const me = ++run;
+  if ($('player').hidden) return;
+  zoom(false).onfinish = () => {
+    if (me !== run) return;
+    $('stage').replaceChildren();
+    $('player').hidden = true;
+    document.body.style.overflow = '';
+  };
+}
+
+$('search').oninput = () => { $('clear').hidden = !$('search').value; filter(); };
+$('clear').onclick = e => {
+  e.preventDefault();
+  $('search').value = '';
+  $('search').oninput();
+  $('search').focus();
+};
+$('back').onclick = () => location.hash = '';
+$('tab').onclick = () => {
+  const f = $('stage').querySelector('iframe');
+  if (f && f.src) window.open(f.src, '_blank');
+};
+$('full').onclick = () => $('stage').requestFullscreen?.();
+addEventListener('hashchange', route);
+
+fetch(JSON_URL)
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(list => { games = list; $('grid').append(...games.map(card)); filter(); route(); })
+  .catch(e => $('status').textContent = "Couldn't load the game list (" + e.message + '). Reload to retry.');
+</script>
+</body>
+</html>
