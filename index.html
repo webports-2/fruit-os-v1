@@ -321,35 +321,6 @@
 
     
 
-    <div id="control-center">
-        <div class="cc-header">
-            <h3>CONTROL CENTER</h3>
-            <button class="cc-close-btn" onclick="toggleControlCenter()">✕</button>
-        </div>
-        <div class="cc-grid">
-            <div class="cc-tile">
-                <div class="cc-tile-header"><i class="fas fa-volume-up"></i> Volume</div>
-                <input type="range" class="cc-slider" min="0" max="100" value="100" oninput="Hubertadjustsystemvolumeee(this.value)">
-            </div>
-            <div class="cc-tile">
-                <div class="cc-tile-header"><i class="fas fa-sun"></i> Brightness</div>
-                <input type="range" class="cc-slider" min="20" max="100" value="100" oninput="Hubertadjustsystembrightnessss(this.value)">
-            </div>
-        </div>
-
-        <div class="cc-section-title">QUICK PREFERENCES</div>
-        <div class="cc-options-list">
-            <div class="cc-option-row" onclick="openWallpaperMenu(); toggleControlCenter();" style="cursor:pointer;">
-                <span>Change Wallpaper</span>
-                <i class="fas fa-image"></i>
-            </div>
-            <div class="cc-option-row" onclick="toggleApp('settings'); toggleControlCenter();" style="cursor:pointer;">
-                <span>Open Settings</span>
-                <i class="fas fa-cog"></i>
-            </div>
-        </div>
-    </div>
-
     <div id="notification-history-tray">
         <div class="cc-header">
             <h3>NOTIFICATIONS</h3>
@@ -362,39 +333,27 @@
         <div id="noti-history-empty" class="noti-empty-message">No Notifications</div>
     </div>
 
-    <div id="wallpaper-menu">
-        <div class="wp-modal-header">
-            <h2>WALLPAPER GALLERY</h2>
-            <i class="fas fa-times close-icon" onclick="Hubertclosewallpapermenuuu()"></i>
+    <div id="wallpaper-menu" role="dialog" aria-label="Wallpapers">
+        <header class="wpg-head">
+            <h2>Wallpapers</h2>
+            <input type="search" id="wpg-search" placeholder="Search wallpapers" aria-label="Search wallpapers" oninput="filterWallpapers(this.value)">
+            <button class="wpg-close" aria-label="Close" onclick="Hubertclosewallpapermenuuu()"><i class="fas fa-times"></i></button>
+        </header>
+        <div class="wpg-bar">
+            <span>Apply to</span>
+            <div class="segmented-control" onchange="markWallpapers()"><label><input type="radio" name="wpmd" value="both" checked><span>Both</span></label><label><input type="radio" name="wpmd" value="home"><span>Desktop</span></label><label><input type="radio" name="wpmd" value="lock"><span>Lock screen</span></label></div>
+            <label class="wpg-loop">Loop desktop
+                <span class="switch"><input type="checkbox" id="wp-loop-home" onchange="updateSysSetting('homeLoop', this.checked)"><span class="slider"></span></span>
+            </label>
+            <label class="wpg-loop">Loop lock screen
+                <span class="switch"><input type="checkbox" id="wp-loop-lock" onchange="updateSysSetting('lockLoop', this.checked)"><span class="slider"></span></span>
+            </label>
         </div>
-        <div class="wp-controls-row">
-            <div class="segmented-control">
-                <label>
-                    <input type="radio" name="wpmd" value="both" checked>
-                    <span>All</span>
-                </label>
-                <label>
-                    <input type="radio" name="wpmd" value="home">
-                    <span>Desktop</span>
-                </label>
-                <label>
-                    <input type="radio" name="wpmd" value="lock">
-                    <span>Lock Screen</span>
-                </label>
-            </div>
-            <div class="loop-toggle-container">
-                <span class="loop-label">Loop Video</span>
-                <label class="switch">
-                    <input type="checkbox" id="wp-loop-chk" onchange="updateSysSetting('wpLoop', this.checked)">
-                    <span class="slider"></span>
-                </label>
-            </div>
-        </div>
-        <div class="wp-grid-container">
-            <div class="wp-section-title">UNLOCKED WALLPAPERS</div>
-            <div id="wp-grid-unlocked" class="wp-grid wp-grid-textmode"></div>
-            <div class="wp-section-title">LOCKED WALLPAPERS</div>
-            <div id="wp-grid-locked" class="wp-grid wp-grid-textmode"></div>
+        <div class="wpg-scroll">
+            <div id="wp-grid-unlocked" class="wpg-grid"></div>
+            <h3 class="wpg-locked-title">Locked</h3>
+            <div id="wp-grid-locked" class="wpg-grid"></div>
+            <p id="wpg-empty" hidden>No wallpapers match that search.</p>
         </div>
     </div>
 
