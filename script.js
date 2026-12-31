@@ -510,7 +510,9 @@ try {
 
 if(sysConfig.optBg === undefined || sysConfig.optBgAuto) { sysConfig.optBg = false; sysConfig.optBgAuto = false; }
 if(sysConfig.shortBoot === undefined) sysConfig.shortBoot = false;
-if(sysConfig.wpLoop === undefined) sysConfig.wpLoop = true;
+// Separate loop settings; older saves only had wpLoop
+if(sysConfig.homeLoop === undefined) sysConfig.homeLoop = sysConfig.wpLoop !== false;
+if(sysConfig.lockLoop === undefined) sysConfig.lockLoop = sysConfig.wpLoop !== false;
 if(sysConfig.idleLock === undefined) sysConfig.idleLock = false; 
 if(sysConfig.idleLockDuration === undefined) sysConfig.idleLockDuration = 60;
 if(sysConfig.redirectConfirm === undefined) sysConfig.redirectConfirm = false; 
@@ -614,7 +616,7 @@ window.updateSysSetting = function(k, v) {
         }
         applyPerformanceWallpaperState();
     }
-    if(k === 'wpLoop') updateWallpaperLoop();
+    if(k === 'homeLoop' || k === 'lockLoop') updateWallpaperLoop();
     if(k === 'sysFont') applySystemFont();
     if(k === 'themeId' || k === 'themeExclude') {
         if (k === 'themeId') {
@@ -1592,8 +1594,7 @@ document.addEventListener("DOMContentLoaded", function() {
         window.FOSLock.init();
     }
     
-    let wChk = document.getElementById('wp-loop-chk');
-    if (wChk) wChk.checked = sysConfig.wpLoop;
+    syncLoopSwitches();
     
     let dcEl = document.getElementById('dock-container');
     if (dcEl) {
@@ -2330,12 +2331,13 @@ function applyMediaToElements(url, vidEl, imgEl, isBg) {
         }
         if(vidEl) {
             vidEl.style.display = sysConfig.performanceMode ? 'none' : 'block';
-            vidEl.loop = sysConfig.wpLoop;
+            let shouldLoop = isBg ? sysConfig.homeLoop : sysConfig.lockLoop;
+            vidEl.loop = shouldLoop;
             vidEl.muted = true;
             vidEl.playsInline = true;
             vidEl.setAttribute('autoplay', 'true');
             vidEl.setAttribute('muted', 'true');
-            if (sysConfig.wpLoop) vidEl.setAttribute('loop', 'true');
+            if (shouldLoop) vidEl.setAttribute('loop', 'true');
             else vidEl.removeAttribute('loop');
             vidEl.setAttribute('playsinline', 'true');
             vidEl.setAttribute('preload', 'auto');
@@ -2419,15 +2421,26 @@ function initWallpapers() {
     
     updateWallpaperLoop();
     if (window.FOSLock && window.FOSLock.syncFromStorage) window.FOSLock.syncFromStorage();
-    let wChk = document.getElementById('wp-loop-chk');
-    if(wChk) wChk.checked = sysConfig.wpLoop;
+    syncLoopSwitches();
+}
+
+function syncLoopSwitches() {
+    ['home', 'lock'].forEach(t => {
+        let chk = document.getElementById(`wp-loop-${t}`);
+        if (chk) chk.checked = sysConfig[`${t}Loop`];
+    });
 }
 
 function updateWallpaperLoop() {
     let bV = document.getElementById('bg-video'); let lV = document.getElementById('lock-video');
-    if(bV) bV.loop = sysConfig.wpLoop;
-    if(lV) lV.loop = sysConfig.wpLoop;
-    if(!sysConfig.optBg && !sysConfig.performanceMode && isDesktopActive && bV && bV.paused && bV.style.display !== 'none') bV.play().catch(e=>{});
+    [[bV, sysConfig.homeLoop], [lV, sysConfig.lockLoop]].forEach(([v, loop]) => {
+        if (!v) return;
+        v.loop = loop;
+        v.toggleAttribute('loop', loop);
+        // restart a video that had already stopped on its last frame
+        if (loop && v.ended && v.style.display !== 'none') v.play().catch(e=>{});
+    });
+    if(!sysConfig.optBg && !sysConfig.performanceMode && isDesktopActive && bV && bV.paused && !bV.ended && bV.style.display !== 'none') bV.play().catch(e=>{});
 }
 
 function updateClock() {
@@ -2957,7 +2970,11 @@ window.Hubertclosewallpapermenuuu = function() {
     let menu = document.getElementById('wallpaper-menu');
     if (menu) {
         menu.classList.remove('open');
-        setTimeout(() => { menu.style.display = 'none'; }, 250);
+        setTimeout(() => {
+            menu.style.display = 'none';
+            if (wpThumbObserver) wpThumbObserver.disconnect();
+            menu.querySelectorAll('.wpg-grid').forEach(g => g.innerHTML = '');
+        }, 250);
     }
 };
 
@@ -4546,31 +4563,11 @@ function chkFps() {
 }
 requestAnimationFrame(chkFps);
 
-window.toggleControlCenter = function() {
-    let cc = document.getElementById('control-center');
-    if (cc) {
-        cc.classList.toggle('active');
-        document.getElementById('notification-history-tray').classList.remove('active');
-    }
-};
-
 window.toggleNotificationHistory = function() {
     let nt = document.getElementById('notification-history-tray');
     if (nt) {
         nt.classList.toggle('active');
-        document.getElementById('control-center').classList.remove('active');
     }
-};
-
-window.Hubertadjustsystemvolumeee = function(val) {
-    let media = document.querySelectorAll('video, audio');
-    media.forEach(m => {
-        m.volume = val / 100;
-    });
-};
-
-window.Hubertadjustsystembrightnessss = function(val) {
-    document.body.style.filter = `brightness(${val}%)`;
 };
 
 var isRestoringSession = false;
@@ -4789,39 +4786,81 @@ window.Hubertlaunchcloudappnn = function() {
     toggleApp('fruit-cloud');
 };
 
-window.Hubertpopulatewallpapermenun = function(filterMode) {
-    let unlockedGrid = document.getElementById('wp-grid-unlocked');
-    let lockedGrid = document.getElementById('wp-grid-locked');
-    if (!unlockedGrid || !lockedGrid) return;
-    
-    unlockedGrid.innerHTML = '';
-    lockedGrid.innerHTML = '';
-    
+var wpThumbObserver = null;
+
+window.Hubertpopulatewallpapermenun = function() {
+    let unlocked = document.getElementById('wp-grid-unlocked');
+    let locked = document.getElementById('wp-grid-locked');
+    if (!unlocked || !locked) return;
+    unlocked.innerHTML = '';
+    locked.innerHTML = '';
+    if (wpThumbObserver) wpThumbObserver.disconnect();
+    // Load each preview only when its tile scrolls into view
+    wpThumbObserver = new IntersectionObserver(entries => entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.src = e.target.dataset.src;
+        wpThumbObserver.unobserve(e.target);
+    }), { rootMargin: '150px' });
+
     for (let k in wallpaperRegistry) {
         let wall = wallpaperRegistry[k];
         let isLocked = wall.locked && !unlockedWallpapers.includes(wall.id);
-        let card = document.createElement('div');
-        card.className = 'wp-text-card';
-        if (isLocked) card.classList.add('wp-locked');
-        let isVideo = wall.url.match(/\.(mp4|webm)$/i);
-        
-        card.innerHTML = `
-            <span class="wp-text-card-name">${wall.name}</span>
-            <span class="wp-text-card-tag">${isVideo ? 'LIVE VIDEO' : 'STATIC IMG'}</span>
-        `;
-        
-        if (!isLocked) {
-            card.onclick = function() {
-                Hubertopenwptargetmodalnn(k);
-            };
-        }
-        
-        if (isLocked) {
-            lockedGrid.appendChild(card);
+        let isVideo = /\.(mp4|webm)$/i.test(wall.url);
+        let card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'wpg-card';
+        card.dataset.key = k;
+        card.dataset.name = wall.name.toLowerCase();
+        card.disabled = isLocked;
+
+        let media = document.createElement(isVideo ? 'video' : 'img');
+        media.dataset.src = getAbsoluteMediaUrl(wall.url) + (isVideo ? '#t=0.5' : '');
+        if (isVideo) {
+            media.muted = media.loop = media.playsInline = true;
+            media.preload = 'metadata';
+            card.onmouseenter = card.onfocus = () => media.play().catch(() => {});
+            card.onmouseleave = card.onblur = () => media.pause();
         } else {
-            unlockedGrid.appendChild(card);
+            media.alt = '';
         }
+
+        let info = document.createElement('span');
+        info.className = 'wpg-info';
+        info.innerHTML = `<span class="wpg-name"></span><span class="wpg-meta">${isLocked ? 'Locked' : isVideo ? 'Live' : 'Still'}</span>`;
+        info.firstChild.textContent = info.firstChild.title = wall.name;
+        let badge = document.createElement('span');
+        badge.className = 'wpg-badge';
+
+        card.append(media, badge, info);
+        card.onclick = () => { Hubertopenwptargetmodalnn(k); };
+        (isLocked ? locked : unlocked).appendChild(card);
+        wpThumbObserver.observe(media);
     }
+    markWallpapers();
+    filterWallpapers(document.getElementById('wpg-search').value);
+};
+
+window.markWallpapers = function() {
+    document.querySelectorAll('.wpg-card').forEach(card => {
+        let home = card.dataset.key === sysConfig.homeWallpaper;
+        let lock = card.dataset.key === sysConfig.lockWallpaper;
+        card.classList.toggle('current', home || lock);
+        card.querySelector('.wpg-badge').textContent = home && lock ? 'Desktop and lock' : home ? 'Desktop' : lock ? 'Lock screen' : '';
+    });
+};
+
+window.filterWallpapers = function(query) {
+    let q = query.trim().toLowerCase(), total = 0;
+    ['unlocked', 'locked'].forEach(type => {
+        let shown = 0;
+        document.querySelectorAll(`#wp-grid-${type} .wpg-card`).forEach(c => {
+            c.hidden = !c.dataset.name.includes(q);
+            if (!c.hidden) shown++;
+        });
+        if (type === 'locked') document.querySelector('.wpg-locked-title').hidden = !shown;
+        total += shown;
+    });
+    document.getElementById('wpg-empty').hidden = total > 0;
 };
 
 window.Hubertunpinallappsnn = function() {
