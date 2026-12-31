@@ -413,16 +413,24 @@ $('authform').onsubmit=async e=>{
   const u=$('user').value.trim().toLowerCase(),signup=e.submitter?.name==='signup';
   if(!/^[a-z0-9_]{3,20}$/.test(u)){$('err').textContent='Username: 3-20 letters, numbers or _';return}
   const email=u+'@hivelive.local';
-  const password=signup?makePw():($('pw').value||getPw(u));
-  if(!password){$('pw').hidden=false;$('err').textContent='No saved password on this device. Paste it, or create an account.';return}
+  const typed=$('pw').value,saved=getPw(u);
+  const logIn=p=>http('/auth/v1/token?grant_type=password',{email,password:p});
+  const create=async()=>{
+    const p=makePw(),d=await http('/auth/v1/signup',{email,password:p,data:{username:u}});
+    setPw(u,p);return [d,p];
+  };
   try{
-    const d=signup
-      ?await http('/auth/v1/signup',{email,password,data:{username:u}})
-      :await http('/auth/v1/token?grant_type=password',{email,password});
-    if(signup)setPw(u,password);
+    let d,password=typed||saved;
+    if(password&&(!signup||saved)){
+      try{d=await logIn(password)}
+      catch(x){if(typed||!/invalid login/i.test(x.message))throw x;[d,password]=await create()}
+    }else [d,password]=await create();
     if(!d.access_token)throw new Error('Account made. Now log in.');
     setPw(u,password);keep(session(d));$('pw').value='';$('pw').hidden=true;$('setuppw').textContent='Your password (save it for other devices): '+password;await enter();
-  }catch(x){$('err').textContent=x.message}
+  }catch(x){
+    if(/already registered/i.test(x.message)){$('pw').hidden=false;$('err').textContent='That username is taken. Paste its password, or pick another name.'}
+    else $('err').textContent=x.message;
+  }
 };
 $('msg').oninput=()=>{
   $('send').disabled=!$('msg').value.trim();
@@ -669,7 +677,11 @@ if(bg){addEventListener('message',e=>{if(e.source!==parent)return;if(e.data?.typ
 $('smile').onclick=()=>$('emo').hidden=!$('emo').hidden;
 thread();
 if(setup&&params.get('u'))$('user').value=params.get('u').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
-if(sess)enter();else $('auth').hidden=false;
+// Show the form, and in setup press Create for the person when a username is already filled in
+const start=()=>{$('auth').hidden=false;if(setup&&$('user').value)$('authform').requestSubmit($('authform').querySelector('[name=signup]'))};
+// Drop a saved login whose account no longer exists
+if(sess)api('rpc/fm_names',{}).then(()=>http('/auth/v1/user',null,true)).then(enter,e=>{if([401,403,404].includes(e.status)){leave();start()}else enter()});
+else start();
 (async function poll(){if(!setup&&!document.hidden&&sess)await run(sync);setTimeout(poll,2000)})();
 </script>
 <script>
