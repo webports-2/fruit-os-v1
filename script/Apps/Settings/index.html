@@ -1670,7 +1670,7 @@
         };
 
         var DEFAULT_FONTS = [
-            "Super Pop", "Glowbrick", "Outfit", "Montserrat", "Poppins"
+            "Super Pop", "Glowbrick", "Caveat", "Outfit", "Montserrat", "Poppins"
         ];
 
         var cloakMap = {
@@ -2087,7 +2087,7 @@
         }
 
         function loadGoogleFontPreview(fontName) {
-            if (fontName === 'Super Pop' || fontName === 'Glowbrick') return;
+            if (fontName === 'Super Pop' || fontName === 'Glowbrick' || fontName === 'Caveat') return;
             var linkId = 'preview-font-' + fontName.replace(/\s+/g, '-').toLowerCase();
             if (!document.getElementById(linkId)) {
                 var singleWeights = ["Press Start 2P", "Bebas Neue"];
