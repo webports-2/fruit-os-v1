@@ -734,7 +734,7 @@ function applySystemFont() {
         fontLink.rel = 'stylesheet';
         document.head.appendChild(fontLink);
     }
-    let localFonts = ['Orbitron', 'Rajdhani', 'Roboto', 'Inter', 'Plus Jakarta Sans', 'JetBrains Mono', 'Press Start 2P', 'Super Pop', 'Glowbrick'];
+    let localFonts = ['Orbitron', 'Rajdhani', 'Roboto', 'Inter', 'Plus Jakarta Sans', 'JetBrains Mono', 'Press Start 2P', 'Super Pop', 'Glowbrick', 'Caveat'];
     if (localFonts.includes(cleanFont)) fontLink.href = 'assets/fonts/fonts.css';
     else fontLink.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(cleanFont.replace(/\s+/g, '+'))}:wght@400;500;600;700;800&display=swap`;
 
